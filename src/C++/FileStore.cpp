@@ -226,10 +226,12 @@ EXCEPT ( IOException )
 {
   result.clear();
   std::string msg;
-  for ( int i = begin; i <= end; ++i )
+  // A resend range can start in a gap. Visit only stored sequence numbers.
+  NumToOffset::const_iterator it = m_offsets.lower_bound( begin );
+  for ( ; it != m_offsets.end() && it->first <= end; ++it )
   {
-    if ( get( i, msg ) )
-      result.push_back( msg );
+    readMessage( it->second, msg );
+    result.push_back( msg );
   }
 }
 
@@ -321,12 +323,9 @@ void FileStore::setSession()
     throw IOException( "Unable to flush file " + m_sessionFileName );
 }
 
-bool FileStore::get( int msgSeqNum, std::string& msg ) const
+void FileStore::readMessage( const OffsetSize& offset, std::string& msg ) const
 EXCEPT ( IOException )
 {
-  NumToOffset::const_iterator find = m_offsets.find( msgSeqNum );
-  if ( find == m_offsets.end() ) return false;
-  const OffsetSize& offset = find->second;
   if ( fseek( m_msgFile, offset.first, SEEK_SET ) ) 
     throw IOException( "Unable to seek in file " + m_msgFileName );
   char* buffer = new char[ offset.second + 1 ];
@@ -339,7 +338,6 @@ EXCEPT ( IOException )
   buffer[ offset.second ] = 0;
   msg = buffer;
   delete [] buffer;
-  return true;
 }
 
 } //namespace FIX

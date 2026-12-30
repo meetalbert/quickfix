@@ -49,4 +49,24 @@ struct memoryStoreFixture
   MessageStore* object;
 };
 
+TEST_FIXTURE(memoryStoreFixture, sparseRangeMemoryStore)
+{
+  object->set( 8, "eight" );
+  object->set( 3, "three" );
+  object->set( 1, "one" );
+  object->set( 9, "nine" );
+  std::vector<std::string> messages;
+  object->get( 2, 8, messages );
+  CHECK_EQUAL( 2U, messages.size() );
+  if ( messages.size() == 2 )
+  {
+    CHECK_EQUAL( "three", messages[0] );
+    CHECK_EQUAL( "eight", messages[1] );
+  }
+  object->get( 4, 7, messages );
+  CHECK( messages.empty() );
+  object->get( 8, 3, messages );
+  CHECK( messages.empty() );
+}
+
 }

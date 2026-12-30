@@ -49,7 +49,7 @@ void MemoryStore::get( int begin, int end,
 EXCEPT ( IOException )
 {
   messages.clear();
-  Messages::const_iterator find = m_messages.find( begin );
+  Messages::const_iterator find = m_messages.lower_bound( begin );
   for ( ; find != m_messages.end() && find->first <= end; ++find )
     messages.push_back( find->second );
 }

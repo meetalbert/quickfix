@@ -113,7 +113,7 @@ private:
   void setSeqNum();
   void setSession();
 
-  bool get( int, std::string& ) const EXCEPT ( IOException );
+  void readMessage( const OffsetSize&, std::string& ) const EXCEPT ( IOException );
 
   MemoryStore m_cache;
   NumToOffset m_offsets;

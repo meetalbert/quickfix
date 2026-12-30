@@ -1199,6 +1199,38 @@ TEST_FIXTURE(acceptorFixture, nextGapFill)
   CHECK_EQUAL( 1, disconnected );
 }
 
+struct sparseResendFixture : acceptorFixture
+{
+  std::vector<FIX::Message> replies;
+
+  bool send( const std::string& raw )
+  {
+    replies.push_back( FIX::Message( raw ) );
+    return true;
+  }
+};
+
+TEST_FIXTURE(sparseResendFixture, resendAfterMissingBegin)
+{
+  object->next( createLogon( "ISLD", "TW", 1 ), UtcTimeStamp() );
+  object->setNextSenderMsgSeqNum( 5 );
+  FIX::Message order = createNewOrderSingle( "ISLD", "TW", 5 );
+  CHECK( object->send( order ) );
+  replies.clear();
+
+  object->next( createResendRequest( "ISLD", "TW", 2, 2, 5 ), UtcTimeStamp() );
+  CHECK_EQUAL( 2U, replies.size() );
+  if ( replies.size() != 2 ) return;
+  CHECK_EQUAL( "4", replies[0].getHeader().getField( FIELD::MsgType ) );
+  CHECK_EQUAL( "2", replies[0].getHeader().getField( FIELD::MsgSeqNum ) );
+  CHECK_EQUAL( "Y", replies[0].getField( FIELD::GapFillFlag ) );
+  CHECK_EQUAL( "5", replies[0].getField( FIELD::NewSeqNo ) );
+  CHECK_EQUAL( "D", replies[1].getHeader().getField( FIELD::MsgType ) );
+  CHECK_EQUAL( "5", replies[1].getHeader().getField( FIELD::MsgSeqNum ) );
+  CHECK_EQUAL( "Y", replies[1].getHeader().getField( FIELD::PossDupFlag ) );
+  CHECK_EQUAL( 6, object->getExpectedSenderNum() );
+}
+
 TEST_FIXTURE(acceptorFixture, nextResendRequest)
 {
   object->next( createLogon( "ISLD", "TW", 1 ), UtcTimeStamp() );
